@@ -13,7 +13,8 @@ export const maxDuration = 60;
  */
 export async function POST() {
   try {
-    const r = await tick();
+    // If a scheduled check is mid-run, wait for it, then run again so this new email is read now.
+    const r = await tick({ waitMs: 45000 });
     return NextResponse.json({ ok: true, replies: r.replies });
   } catch (e) {
     if (e instanceof BusyError) return NextResponse.json({ ok: true, busy: true });

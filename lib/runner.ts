@@ -216,7 +216,7 @@ export async function submitReply(campaignId: string, inviteId: string, text: st
 // ------------------------------------------------------------------ tick
 
 /** Poll the inbox, run reminder/no-response timers, send summaries. Safe to call often. */
-export async function tick(opts: { force?: boolean; campaignId?: string } = {}) {
+export async function tick(opts: { force?: boolean; campaignId?: string; waitMs?: number } = {}) {
   const t0 = Date.now();
   const lap = (what: string) => console.log(`[tick] ${what} +${Date.now() - t0}ms`);
   // A check already running covers this one: return straight away instead of queueing.
@@ -284,5 +284,5 @@ export async function tick(opts: { force?: boolean; campaignId?: string } = {}) 
     for (const c of dirty) await store.save(c);
     lap("done");
     return report;
-  }, 0);
+  }, opts.waitMs ?? 0);
 }
