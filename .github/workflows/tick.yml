@@ -1,13 +1,23 @@
-# Free scheduler: every 5 minutes, ask the live app to check the inbox and run reminder / no-response timers.
-# Set repository variable APP_URL (Settings > Secrets and variables > Actions > Variables), e.g. https://glowleaf-outreach.vercel.app
+# Keeps creator replies moving even when nobody has the site open:
+# each run checks the inbox every 30 s for ~6 minutes; a new run starts every 5 minutes.
 name: outreach-tick
 on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
+concurrency:
+  group: outreach-tick
+  cancel-in-progress: false
 jobs:
   tick:
     runs-on: ubuntu-latest
+    timeout-minutes: 9
     if: ${{ vars.APP_URL != '' }}
     steps:
-      - run: curl -fsS -X POST "${{ vars.APP_URL }}/api/tick" --max-time 70 || true
+      - name: Check inbox every 30 seconds
+        run: |
+          for i in $(seq 1 12); do
+            curl -fsS -X POST "${{ vars.APP_URL }}/api/tick" --max-time 65 || true
+            echo
+            sleep 30
+          done
