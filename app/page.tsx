@@ -76,21 +76,27 @@ export default function Home() {
 
   // While the page is open, check for creator replies and due reminders every 20 s,
   // and straight away when the manager comes back to the tab.
+  // Set up once; read the latest list/selection through refs so refreshing data never restarts the timer.
+  const hasActive = list.some((c) => !c.summary_sent_at);
+  const activeRef = useRef(hasActive);
+  const selRef = useRef(sel);
+  activeRef.current = hasActive;
+  selRef.current = sel;
   useEffect(() => {
-    if (!list.some((c) => !c.summary_sent_at)) return;
     let running = false;
+    let last = 0;
     const check = async () => {
-      if (running || document.hidden) return;
+      if (running || document.hidden || !activeRef.current || Date.now() - last < 15000) return;
       running = true;
+      last = Date.now();
       try {
         await fetch("/api/tick", { method: "POST" }).catch(() => {});
         loadList();
-        if (sel) loadDetail(sel);
+        if (selRef.current) loadDetail(selRef.current);
       } finally {
         running = false;
       }
     };
-    check();
     const t = setInterval(check, 20000);
     const onVis = () => !document.hidden && check();
     document.addEventListener("visibilitychange", onVis);
