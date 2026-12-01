@@ -79,11 +79,11 @@ async function geminiAnalyze(inv: Invitation, text: string): Promise<Analysis | 
     contents: [{ role: "user", parts: [{ text: prompt(inv, text) }] }],
     generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: SCHEMA },
   };
-  const models = [...new Set([config.geminiModel, "gemini-3.5-flash"])];
+  const models = [...new Set([config.geminiModel, "gemini-3.5-flash", "gemini-3.8-flash"])];
   let lastErr = "";
   for (const model of models) for (const key of config.geminiKeys) {
     const gc = body.generationConfig as Record<string, unknown>;
-    if (model.startsWith("gemini-3")) gc.thinkingConfig = { thinkingLevel: "low" };
+    if (model.startsWith("gemini-3.8")) gc.thinkingConfig = { thinkingLevel: "low" };
     else delete gc.thinkingConfig;
     let r: Response;
     try {

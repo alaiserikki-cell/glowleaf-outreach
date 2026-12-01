@@ -10,10 +10,10 @@ fd.append("file", new Blob([XLSX.write(wb, { type: "buffer", bookType: "xlsx" })
 const up = await (await fetch(BASE + "/api/campaigns", { method: "POST", body: fd })).json();
 const t = Date.now();
 await fetch(`https://api.agentmail.to/v0/inboxes/${IN}/messages/send`, { method: "POST", headers: { authorization: `Bearer ${K}`, "content-type": "application/json" }, body: JSON.stringify({ to: IN, subject: "Re: [INV-001] Glowleaf collaboration: Glow Serum Launch", text: "Yes, I'm in!" }) });
-for (let i = 0; i < 24; i++) {
-  await new Promise((r) => setTimeout(r, 5000));
+for (let i = 0; i < 60; i++) {
+  await new Promise((r) => setTimeout(r, 2000));
   const s = (await (await fetch(`${BASE}/api/campaigns/${up.campaign_id}`)).json()).invitations[0];
   if (s.status) { console.log(`handled by webhook: ${s.status} after ${Math.round((Date.now() - t) / 1000)}s`); break; }
-  if (i === 23) console.log("NOT handled within 2 min (webhook not firing)");
+  if (i === 59) console.log("NOT handled within 2 min (webhook not firing)");
 }
 console.log(up.campaign_id);

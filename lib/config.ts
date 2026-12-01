@@ -9,7 +9,7 @@ export const config = {
   get geminiKey() {
     return this.geminiKeys[0] || "";
   },
-  geminiModel: process.env.GEMINI_MODEL || "gemini-3.8-flash",
+  geminiModel: process.env.GEMINI_MODEL || "gemini-3.5-flash",
   agentmailKey: process.env.AGENTMAIL_API_KEY || "",
   agentmailInbox: process.env.AGENTMAIL_INBOX || "",
   gmailUser: process.env.GMAIL_USER || "",
