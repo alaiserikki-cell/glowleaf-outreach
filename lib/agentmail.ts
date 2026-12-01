@@ -42,11 +42,21 @@ export async function ensureInbox() {
 
 export const cachedInboxEmail = () => inbox?.email || config.agentmailInbox || "";
 
+/** Simple, personal-looking HTML version of the plain-text email (multipart mail lands in spam less often). */
+function toHtml(text: string) {
+  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const paras = esc(text.trim())
+    .split(/\n{2,}/)
+    .map((p) => `<p style="margin:0 0 14px">${p.replace(/\n/g, "<br>")}</p>`)
+    .join("");
+  return `<!doctype html><html><body style="margin:0;padding:0"><div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#1f1f1f;max-width:560px">${paras}</div></body></html>`;
+}
+
 export async function amSend(to: string, subject: string, text: string) {
   const ib = await ensureInbox();
   const r = await am(`/inboxes/${encodeURIComponent(ib.id)}/messages/send`, {
     method: "POST",
-    body: JSON.stringify({ to, subject, text }),
+    body: JSON.stringify({ to, subject, text, html: toHtml(text) }),
   });
   return r.message_id as string | undefined;
 }

@@ -139,6 +139,7 @@ export default function Home() {
   const counts = (s: FinalStatus) => detail?.invitations.filter((i) => i.status === s).length ?? 0;
   const open = detail?.invitations.filter((i) => i.stage !== "DONE").length ?? 0;
   const total = detail?.invitations.length ?? 0;
+  const activeCampaigns = list.filter((c) => !c.summary_sent_at);
   const escalated = detail?.invitations.filter((i) => i.status === "ESCALATED") ?? [];
 
   return (
@@ -250,14 +251,27 @@ export default function Home() {
             <p className="section-sub">Every creator is either confirmed or clearly accounted for. Nobody is left being chased.</p>
 
             {list.length > 1 && (
-              <div className="campaign-bar">
-                {list.map((c) => (
-                  <button key={c.id} className={`chip ${sel === c.id ? "sel" : ""}`} onClick={() => setSel(c.id)}>
-                    {c.file_name}
-                    <small>{new Date(c.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · {c.done}/{c.invitations}</small>
-                  </button>
-                ))}
-              </div>
+              <>
+                {activeCampaigns.length > 1 && (
+                  <div className="alert info" style={{ marginTop: 0, marginBottom: 14 }}>
+                    <b>
+                      {activeCampaigns.length} campaigns in progress · {activeCampaigns.reduce((n, c) => n + c.invitations - c.done, 0)} creators awaiting a final answer in total
+                    </b>
+                    Each upload is its own campaign with its own summary. To track several creators together, list them all in one roster file. Pick a campaign below to see it.
+                  </div>
+                )}
+                <div className="campaign-bar">
+                  {list.map((c, n) => (
+                    <button key={c.id} className={`chip ${sel === c.id ? "sel" : ""}`} onClick={() => setSel(c.id)}>
+                      Campaign {list.length - n}
+                      <small>
+                        {new Date(c.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · {c.invitations} creator{c.invitations === 1 ? "" : "s"} ·{" "}
+                        {c.summary_sent_at ? "done" : `${c.invitations - c.done} open`}
+                      </small>
+                    </button>
+                  ))}
+                </div>
+              </>
             )}
 
             <div className="stats">
