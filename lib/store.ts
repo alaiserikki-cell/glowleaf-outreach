@@ -137,10 +137,13 @@ const fileStore: Store = {
 export const store: Store = config.databaseUrl ? pgStore : fileStore;
 
 /** Run fn while holding the global work lock, so uploads, replies and ticks never overwrite each other. */
-export async function withLock<T>(fn: () => Promise<T>, waitMs = 50000): Promise<T> {
+export class BusyError extends Error {}
+
+/** Lock lives 55 s at most, so a run that Vercel kills at 60 s can never block the next one for long. */
+export async function withLock<T>(fn: () => Promise<T>, waitMs = 20000): Promise<T> {
   const start = Date.now();
-  while (!(await store.lock("work", 90))) {
-    if (Date.now() - start > waitMs) throw new Error("System is busy processing; please retry in a few seconds.");
+  while (!(await store.lock("work", 55))) {
+    if (Date.now() - start > waitMs) throw new BusyError("System is busy processing; please retry in a few seconds.");
     await new Promise((r) => setTimeout(r, 400));
   }
   try {

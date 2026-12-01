@@ -61,7 +61,7 @@ REPLY>>>`;
 async function callGemini(model: string, body: unknown, key: string) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 25000);
+  const t = setTimeout(() => ctrl.abort(), 12000);
   try {
     return await fetch(url, {
       method: "POST",
@@ -79,7 +79,7 @@ async function geminiAnalyze(inv: Invitation, text: string): Promise<Analysis | 
     contents: [{ role: "user", parts: [{ text: prompt(inv, text) }] }],
     generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: SCHEMA },
   };
-  const models = [...new Set([config.geminiModel, "gemini-flash-latest", "gemini-3.5-flash"])];
+  const models = [...new Set([config.geminiModel, "gemini-3.5-flash"])];
   let lastErr = "";
   for (const model of models) for (const key of config.geminiKeys) {
     const gc = body.generationConfig as Record<string, unknown>;

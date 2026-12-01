@@ -214,7 +214,11 @@ export async function submitReply(campaignId: string, inviteId: string, text: st
 
 /** Poll the inbox, run reminder/no-response timers, send summaries. Safe to call often. */
 export async function tick(opts: { force?: boolean; campaignId?: string } = {}) {
+  const t0 = Date.now();
+  const lap = (what: string) => console.log(`[tick] ${what} +${Date.now() - t0}ms`);
+  // A check already running covers this one: return straight away instead of queueing.
   return withLock(async () => {
+    lap("lock");
     const all = await store.list();
     const active = all.filter((c) => !c.summary_sent_at && (!opts.campaignId || c.id === opts.campaignId));
     const report = { campaigns: active.length, replies: 0, reminders: 0, closed: 0, summaries: 0, errors: [] as string[] };
@@ -228,8 +232,9 @@ export async function tick(opts: { force?: boolean; campaignId?: string } = {}) 
       try {
         const started = Date.now();
         const mails = await fetchReplies([...new Set(open.map((o) => o.i.creator.email))], since, (ids) => store.processedAmong(ids));
+        lap(`inbox fetched (${mails.length} new)`);
         for (const m of mails) {
-          if (Date.now() - started > 35000) break; // leave the rest for the next check
+          if (Date.now() - started > 30000) break; // leave the rest for the next check
           const idInSubject = m.subject.match(/\[?(INV-[A-Z0-9-]+?)\]?(?=[\s\]:]|$)/i)?.[1]?.toUpperCase();
           const mine = open.filter((o) => o.i.creator.email === m.from);
           const hit = (idInSubject && mine.find((o) => o.i.invite_id === idInSubject)) || mine[0];
@@ -243,6 +248,7 @@ export async function tick(opts: { force?: boolean; campaignId?: string } = {}) 
           await store.markProcessed(m.messageId);
           dirty.add(hit.c);
           report.replies++;
+          lap(`reply ${hit.i.invite_id} handled`);
         }
       } catch (e) {
         report.errors.push(`Inbox check failed: ${(e as Error).message}`);
@@ -273,6 +279,7 @@ export async function tick(opts: { force?: boolean; campaignId?: string } = {}) 
       }
     }
     for (const c of dirty) await store.save(c);
+    lap("done");
     return report;
-  });
+  }, 0);
 }
