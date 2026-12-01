@@ -125,7 +125,7 @@ const fileStore: Store = {
 export const store: Store = config.databaseUrl ? pgStore : fileStore;
 
 /** Run fn while holding the global work lock, so uploads, replies and ticks never overwrite each other. */
-export async function withLock<T>(fn: () => Promise<T>, waitMs = 25000): Promise<T> {
+export async function withLock<T>(fn: () => Promise<T>, waitMs = 50000): Promise<T> {
   const start = Date.now();
   while (!(await store.lock("work", 90))) {
     if (Date.now() - start > waitMs) throw new Error("System is busy processing; please retry in a few seconds.");
