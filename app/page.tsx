@@ -38,6 +38,7 @@ export default function Home() {
   const [busy, setBusy] = useState<string | null>(null);
   const [upload, setUpload] = useState<UploadRes | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [sender, setSender] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const loadList = useCallback(async () => {
@@ -58,6 +59,10 @@ export default function Home() {
   useEffect(() => {
     loadList();
   }, [loadList]);
+
+  useEffect(() => {
+    fetch("/api/health").then((r) => r.json()).then((j) => setSender(j.sender || null)).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!sel) return;
@@ -220,6 +225,18 @@ export default function Home() {
             <p className="hint">
               Need the format? <a href="/api/template">Download the roster template</a>
             </p>
+            <div className="delivery">
+              <b>✉ About email delivery</b>
+              <p>
+                Invites go out from <b>{sender || "Glowleaf's outreach inbox"}</b>. As a new sending address, the first email can land in
+                <b> Spam</b> or <b>Promotions</b>, so ask creators to look there, mark it <i>Not spam</i> and add the address to contacts.
+                Every follow-up stays in the same conversation, so after that it arrives normally.
+              </p>
+              <p>
+                Escalations and the summary go to the <b>manager_email</b> in your roster, so use an inbox you read. In production these
+                emails would come from Glowleaf&apos;s own verified domain, which keeps them out of spam.
+              </p>
+            </div>
 
             {upload && !upload.ok && (
               <div className="alert err">
