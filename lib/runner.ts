@@ -1,4 +1,4 @@
-import { analyzeReply } from "./classify";
+import { analyzeReply, OPT_OUT } from "./classify";
 import { config } from "./config";
 import { decide, summaryLines, timerStep } from "./engine";
 import { fetchReplies, fromAddress, sendMail } from "./mail";
@@ -166,7 +166,14 @@ async function processReply(c: Campaign, inv: Invitation, text: string, from: st
     delivery: "received",
   });
   if (inv.stage === "DONE") {
-    log(c, inv.invite_id, `Reply received after invitation closed (${inv.status}); not acted on.`);
+    // A "don't email me again" is always honoured, even after the invitation has closed.
+    const firstLines = text.split("\n").slice(0, 3).join("\n");
+    if (!inv.opted_out && OPT_OUT.test(firstLines)) {
+      inv.opted_out = true;
+      log(c, inv.invite_id, `Creator asked not to be emailed again; recorded. Status stays ${inv.status}.`);
+    } else {
+      log(c, inv.invite_id, `Reply received after invitation closed (${inv.status}); no further action.`);
+    }
     return;
   }
   const a = await analyzeReply(inv, text);

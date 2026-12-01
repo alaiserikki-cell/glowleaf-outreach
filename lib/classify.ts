@@ -44,7 +44,7 @@ Classify the creator's reply:
 - "accept": clearly says yes to doing the collaboration at the offered fee, or clearly says yes at a specific fee they name.
 - "counter": wants a different/higher fee (with or without naming a number) before agreeing.
 - "decline": clearly says no / not interested / not available.
-- "opt_out": asks not to be emailed or contacted again (unsubscribe, stop emailing me, remove me). Use this even if they also decline.
+- "opt_out": asks not to be emailed or contacted again (unsubscribe, stop emailing me, remove me, or a reply that is just "Stop", which the invite tells them to send to opt out). Use this even if they also decline.
 - "unclear": anything else: maybe, questions, vague, off-topic, or it is impossible to tell if they agree.
 
 amount: the fee in Indian rupees the creator asks for or agrees to, as a plain number (e.g. "15k" -> 15000, "1.2 lakh" -> 120000, "Rs 12,500" -> 12500). null if they name no fee. Ignore numbers that are not fees (follower counts, dates, number of posts).
@@ -120,8 +120,8 @@ async function geminiAnalyze(inv: Invitation, text: string): Promise<Analysis | 
 
 // ---------------- Rule-based fallback ----------------
 
-const OPT_OUT =
-  /\b(unsubscribe|stop (e-?mailing|emailing|contacting|messaging|sending)|(do not|don'?t|dont) (e-?mail|contact|message|write to) me|remove me|take me off|no more (e-?mails|emails|messages)|never (e-?mail|contact) me)\b/i;
+export const OPT_OUT =
+  /(^\s*(please\s+)?stop[\s.!]*$)|\b(unsubscribe|stop (e-?mailing|emailing|contacting|messaging|sending)|(do not|don'?t|dont) (e-?mail|contact|message|write to) me|remove me|take me off|no more (e-?mails|emails|messages)|never (e-?mail|contact) me)\b/i;
 const EXCLUSIVITY = /\bexclusiv(e|ity)\b/i;
 const USAGE =
   /\b(usage rights?|content rights|whitelist(ing)?|paid (ads?|media|usage|promotion)|ad rights|boost(ing)? (my|the) (post|content|reel)|(use|reuse|repurpose|run) (my|the|this) (content|video|reel|post|creative)s? (in|for|as) (ads?|advert|paid)|in your ads|for your ads|licens(e|ing) (my|the) content)\b/i;

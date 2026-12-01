@@ -61,15 +61,30 @@ export default function Home() {
     return () => clearInterval(t);
   }, [sel, loadDetail]);
 
-  // While the page is open, check for creator replies and due reminders every minute.
+  // While the page is open, check for creator replies and due reminders every 20 s,
+  // and straight away when the manager comes back to the tab.
   useEffect(() => {
-    const t = setInterval(async () => {
-      if (!list.some((c) => !c.summary_sent_at)) return;
-      await fetch("/api/tick", { method: "POST" }).catch(() => {});
-      loadList();
-      if (sel) loadDetail(sel);
-    }, 60000);
-    return () => clearInterval(t);
+    if (!list.some((c) => !c.summary_sent_at)) return;
+    let running = false;
+    const check = async () => {
+      if (running || document.hidden) return;
+      running = true;
+      try {
+        await fetch("/api/tick", { method: "POST" }).catch(() => {});
+        loadList();
+        if (sel) loadDetail(sel);
+      } finally {
+        running = false;
+      }
+    };
+    check();
+    const t = setInterval(check, 20000);
+    const onVis = () => !document.hidden && check();
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", onVis);
+    };
   }, [list, sel, loadList, loadDetail]);
 
   async function doUpload() {
