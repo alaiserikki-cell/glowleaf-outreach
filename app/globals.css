@@ -149,3 +149,5 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0; c
 /* decisions waiting on the manager */
 .decide { background: var(--amber-soft); border: 1px solid #f1dfa8; border-radius: 16px; padding: 16px 18px; margin-top: 18px; }
 .decide-row { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-size: 14px; padding: 6px 0; }
+
+.kind { font-size: 12px; font-weight: 600; color: var(--ink); background: var(--grey-soft); border-radius: 6px; padding: 2px 8px; }

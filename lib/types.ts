@@ -36,6 +36,7 @@ export interface Invitation {
   escalation_reason: string | null;
   reason: string | null; // short human explanation of the final status
   thread_ref: string | null; // Message-ID of the first email, for threading
+  last_in_ref?: string | null; // Message-ID of the creator's latest reply
 }
 
 export type EmailKind =

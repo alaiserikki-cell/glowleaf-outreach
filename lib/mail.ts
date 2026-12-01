@@ -26,11 +26,11 @@ export interface SendResult {
   error?: string;
 }
 
-export async function sendMail(opts: { to: string; subject: string; text: string; inReplyTo?: string | null }): Promise<SendResult> {
+export async function sendMail(opts: { to: string; subject: string; text: string; inReplyTo?: string | null; references?: string[] }): Promise<SendResult> {
   if (!mailLive()) return { delivery: "simulated" };
   if (useAgentMail()) {
     try {
-      return { delivery: "sent", messageId: await amSend(opts.to, opts.subject, opts.text) };
+      return { delivery: "sent", messageId: await amSend(opts.to, opts.subject, opts.text, opts.inReplyTo, opts.references) };
     } catch (e) {
       return { delivery: "failed", error: (e as Error).message.slice(0, 300) };
     }
@@ -41,7 +41,7 @@ export async function sendMail(opts: { to: string; subject: string; text: string
       to: opts.to,
       subject: opts.subject,
       text: opts.text,
-      ...(opts.inReplyTo ? { inReplyTo: opts.inReplyTo, references: [opts.inReplyTo] } : {}),
+      ...(opts.inReplyTo ? { inReplyTo: opts.inReplyTo, references: opts.references?.length ? opts.references : [opts.inReplyTo] } : {}),
     });
     return { delivery: "sent", messageId: info.messageId };
   } catch (e) {

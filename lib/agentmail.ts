@@ -52,11 +52,13 @@ function toHtml(text: string) {
   return `<!doctype html><html><body style="margin:0;padding:0"><div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#1f1f1f;max-width:560px">${paras}</div></body></html>`;
 }
 
-export async function amSend(to: string, subject: string, text: string) {
+export async function amSend(to: string, subject: string, text: string, inReplyTo?: string | null, references?: string[]) {
+  const refs = [...new Set((references || []).concat(inReplyTo ? [inReplyTo] : []).filter(Boolean))];
+  const headers = inReplyTo ? { "In-Reply-To": inReplyTo, References: refs.join(" ") } : undefined;
   const ib = await ensureInbox();
   const r = await am(`/inboxes/${encodeURIComponent(ib.id)}/messages/send`, {
     method: "POST",
-    body: JSON.stringify({ to, subject, text, html: toHtml(text) }),
+    body: JSON.stringify({ to, subject, text, html: toHtml(text), ...(headers ? { headers } : {}) }),
   });
   return r.message_id as string | undefined;
 }

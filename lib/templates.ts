@@ -1,5 +1,8 @@
 import type { Invitation } from "./types";
 
+/** Same subject on every email to a creator, so they all stay in one conversation in their inbox. */
+export const threadSubject = (inv: Invitation) => `[${inv.invite_id}] Glowleaf collaboration: ${inv.campaign}`;
+
 export const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
 const sign = `Warm regards,\nGlowleaf Partnerships\nGlowleaf Skincare, Mumbai`;
@@ -9,7 +12,7 @@ const brief = (inv: Invitation) =>
 
 export const T = {
   invite: (inv: Invitation) => ({
-    subject: `[${inv.invite_id}] Glowleaf collaboration invite: ${inv.campaign}`,
+    subject: threadSubject(inv),
     body: `Hi ${inv.creator.name},
 
 We'd love to have you on Glowleaf's next campaign.
@@ -24,7 +27,7 @@ ${sign}`,
   }),
 
   reminder: (inv: Invitation) => ({
-    subject: `[${inv.invite_id}] Reminder: Glowleaf collaboration - ${inv.campaign}`,
+    subject: threadSubject(inv),
     body: `Hi ${inv.creator.name},
 
 A quick reminder about our offer below. We're locking the creator list soon, so a short reply either way helps a lot.
@@ -38,7 +41,7 @@ ${sign}`,
   }),
 
   counter: (inv: Invitation, asked: number | null) => ({
-    subject: `[${inv.invite_id}] Our best offer: ${inv.campaign}`,
+    subject: threadSubject(inv),
     body: `Hi ${inv.creator.name},
 
 Thank you for coming back to us${asked ? ` with ${inr(asked)}` : ""}. We really value your work. The most we can offer for this campaign is ${inr(inv.current_offer)}, and this is our final figure.
@@ -52,7 +55,7 @@ ${sign}`,
   }),
 
   clarify: (inv: Invitation) => ({
-    subject: `[${inv.invite_id}] Quick check: are you in? ${inv.campaign}`,
+    subject: threadSubject(inv),
     body: `Hi ${inv.creator.name},
 
 Thanks for your reply. We just want to be sure we understood you correctly.
@@ -66,7 +69,7 @@ ${sign}`,
   }),
 
   confirm: (inv: Invitation, fee: number) => ({
-    subject: `[${inv.invite_id}] Confirmed: ${inv.campaign} at ${inr(fee)}`,
+    subject: threadSubject(inv),
     body: `Hi ${inv.creator.name},
 
 Wonderful, you're confirmed!
@@ -80,7 +83,7 @@ ${sign}`,
   }),
 
   politeNo: (inv: Invitation) => ({
-    subject: `[${inv.invite_id}] Thank you: ${inv.campaign}`,
+    subject: threadSubject(inv),
     body: `Hi ${inv.creator.name},
 
 Thank you for considering it. Unfortunately we aren't able to go above ${inr(inv.current_offer)} for this campaign, so we'll have to pass this time. We'd love to work together on a future campaign.
@@ -89,7 +92,7 @@ ${sign}`,
   }),
 
   declined: (inv: Invitation) => ({
-    subject: `[${inv.invite_id}] Thank you: ${inv.campaign}`,
+    subject: threadSubject(inv),
     body: `Hi ${inv.creator.name},
 
 Thanks for letting us know. No problem at all, and we hope to work with you on a future campaign.
@@ -98,7 +101,7 @@ ${sign}`,
   }),
 
   closeUnclear: (inv: Invitation) => ({
-    subject: `[${inv.invite_id}] Closing this invite: ${inv.campaign}`,
+    subject: threadSubject(inv),
     body: `Hi ${inv.creator.name},
 
 Thanks for getting back to us. As we couldn't get a clear confirmation, we'll close this invitation for now. We'd be glad to work with you on a future campaign.
@@ -107,7 +110,7 @@ ${sign}`,
   }),
 
   escalationCreator: (inv: Invitation, what: string) => ({
-    subject: `[${inv.invite_id}] Your request: ${inv.campaign}`,
+    subject: threadSubject(inv),
     body: `Hi ${inv.creator.name},
 
 Thanks for your reply. Your request about ${what} isn't something we can confirm on this thread, so we've passed it to our brand manager, who will get back to you directly.

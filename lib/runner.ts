@@ -22,8 +22,9 @@ async function deliver(
   body: string,
   invite_id: string | null,
   inReplyTo?: string | null,
+  references?: string[],
 ) {
-  const r = await sendMail({ to, subject, text: body, inReplyTo });
+  const r = await sendMail({ to, subject, text: body, inReplyTo, references });
   c.emails.push({
     id: rid(),
     at: nowIso(),
@@ -47,7 +48,8 @@ async function sendOut(c: Campaign, inv: Invitation, emails: OutEmail[]) {
   for (const e of emails) {
     if (e.to === "creator") {
       if (inv.opted_out) continue; // hard guarantee: never email an opted-out creator
-      const r = await deliver(c, inv.creator.email, e.kind, e.subject, e.body, inv.invite_id, inv.thread_ref);
+      const refs = [inv.thread_ref, inv.last_in_ref].filter((x): x is string => !!x);
+      const r = await deliver(c, inv.creator.email, e.kind, e.subject, e.body, inv.invite_id, inv.last_in_ref || inv.thread_ref, refs);
       inv.last_out_at = nowIso();
       if (!inv.thread_ref && r.messageId) inv.thread_ref = r.messageId;
     } else {
@@ -152,7 +154,8 @@ ${parsed.errors.map((e) => `- ${e}`).join("\n")}${parsed.warnings.length ? `\n\n
 
 // ------------------------------------------------------------------ replies
 
-async function processReply(c: Campaign, inv: Invitation, text: string, from: string, subject: string) {
+async function processReply(c: Campaign, inv: Invitation, text: string, from: string, subject: string, messageId?: string) {
+  if (messageId && messageId.startsWith("<")) inv.last_in_ref = messageId;
   c.emails.push({
     id: rid(),
     at: nowIso(),
@@ -242,7 +245,7 @@ export async function tick(opts: { force?: boolean; campaignId?: string } = {}) 
             await store.markProcessed(m.messageId);
             continue;
           }
-          await processReply(hit.c, hit.i, m.text, m.from, m.subject);
+          await processReply(hit.c, hit.i, m.text, m.from, m.subject, m.messageId);
           // Save first, then mark handled: if this run is cut off, the reply is retried, never lost.
           await store.save(hit.c);
           await store.markProcessed(m.messageId);

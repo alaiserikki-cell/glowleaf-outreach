@@ -21,6 +21,11 @@ const mins = (a: string, b: string) => {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
 };
 const stageLabel:Record<string, string> = { INVITED: "Awaiting reply", COUNTERED: "Best offer sent", CLARIFYING: "Asked to clarify", DONE: "Done" };
+const KIND: Record<string, string> = {
+  invite: "Invite", reminder: "Reminder", counter: "Best offer", clarify: "Clarification", confirm: "Confirmation",
+  decline: "Polite no", close: "Closed", escalation_creator: "Passed to manager", escalation_manager: "Escalation",
+  summary: "Summary", inbound: "Creator reply",
+};
 const STATUSES: FinalStatus[] = ["CONFIRMED", "ESCALATED", "DECLINED", "NO_RESPONSE"];
 const statusLabel: Record<string, string> = { CONFIRMED: "Confirmed", ESCALATED: "Needs your call", DECLINED: "Declined", NO_RESPONSE: "No response" };
 
@@ -368,6 +373,7 @@ export default function Home() {
                     <span className={`dir ${m.delivery === "failed" ? "fail" : m.direction === "in" ? "in" : m.kind === "escalation_manager" || m.kind === "summary" ? "esc" : "out"}`}>
                       {m.direction === "in" ? "RECEIVED" : m.delivery === "failed" ? "NOT DELIVERED" : "SENT"}
                     </span>
+                    {KIND[m.kind] && <span className="kind">{KIND[m.kind]}</span>}
                     <b>{m.subject}</b>
                     <span className="m" style={{ color: "var(--muted)", fontSize: 13 }}>{m.direction === "in" ? `from ${m.from}` : `to ${m.to}`} · {time(m.at)}</span>
                   </summary>
