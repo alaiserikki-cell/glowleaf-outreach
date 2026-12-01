@@ -135,7 +135,9 @@ ${parsed.errors.map((e) => `- ${e}`).join("\n")}${parsed.warnings.length ? `\n\n
     await store.save(c);
     for (const inv of c.invitations) {
       await sendOut(c, inv, [{ to: "creator", kind: "invite", ...T.invite(inv) }]);
-      log(c, inv.invite_id, `Invite sent to ${inv.creator.email} at standard fee ${inv.current_offer}.`);
+      const last = c.emails[c.emails.length - 1];
+      if (last?.delivery === "failed") log(c, inv.invite_id, `Invite to ${inv.creator.email} could NOT be delivered; see the email log.`);
+      else log(c, inv.invite_id, `Invite sent to ${inv.creator.email} at standard fee ${inv.current_offer}.`);
       sent++;
     }
     await store.save(c);
