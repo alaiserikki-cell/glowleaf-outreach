@@ -1,23 +1,32 @@
-# Keeps creator replies moving even when nobody has the site open:
-# each run checks the inbox every 30 s for ~6 minutes; a new run starts every 5 minutes.
+# Keeps creator replies, reminders and summaries moving even when nobody has the site open.
+# Each run checks the inbox every 30 s for ~5 minutes, then starts the next run itself
+# (GitHub's own cron schedule is kept only as a backup, because it is often delayed or skipped).
 name: outreach-tick
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/10 * * * *"
   workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
 concurrency:
   group: outreach-tick
   cancel-in-progress: false
 jobs:
   tick:
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    timeout-minutes: 8
     if: ${{ vars.APP_URL != '' }}
     steps:
       - name: Check inbox every 30 seconds
         run: |
-          for i in $(seq 1 12); do
+          for i in $(seq 1 10); do
             curl -fsS -X POST "${{ vars.APP_URL }}/api/tick" --max-time 65 || true
             echo
             sleep 30
           done
+      - name: Start the next run
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run outreach-tick --repo "${{ github.repository }}" --ref "${{ github.ref_name }}"
