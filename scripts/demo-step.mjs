@@ -2,7 +2,7 @@
 import * as XLSX from "xlsx";
 import fs from "fs";
 XLSX.set_fs(fs);
-const BASE = "https://glowleaf-outreach-rk3854.vercel.app";
+const BASE = "https://glowleaf-collabs-mesa.vercel.app";
 const IN = process.env.AGENTMAIL_INBOX, K = process.env.AGENTMAIL_API_KEY;
 const step = process.argv[2];
 const reply = (inv, text) =>

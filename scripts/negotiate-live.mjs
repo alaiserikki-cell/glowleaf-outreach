@@ -1,6 +1,6 @@
 // Live negotiation by real email: ask above max -> best offer -> accept -> confirmed.
 import * as XLSX from "xlsx";
-const BASE = process.argv[2] || "https://glowleaf-outreach-rk3854.vercel.app";
+const BASE = process.argv[2] || "https://glowleaf-collabs-mesa.vercel.app";
 const IN = process.env.AGENTMAIL_INBOX, K = process.env.AGENTMAIL_API_KEY;
 const wb = XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["creator_id","name","email","niche","standard_fee","max_fee"],["C001","Negotiation Test",IN,"Skincare",10000,14000]]), "Creators");
