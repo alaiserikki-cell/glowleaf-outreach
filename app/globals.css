@@ -5,8 +5,8 @@
   --muted: #625d58;
   --faint: #8f8882;
   --line: #e4ddd7;
-  --accent: #dc2626;
-  --accent-soft: #fdecec;
+  --accent: #2f7a4f;
+  --accent-soft: #e6f2ea;
   --green: #15803d;
   --green-soft: #e8f5ec;
   --amber: #a16207;
@@ -28,9 +28,7 @@ button { font: inherit; cursor: pointer; }
 .nav { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .nav-in { max-width: 1160px; margin: 0 auto; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; }
 .logo { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: -.04em; color: var(--ink); }
-.logo-mark { display: grid; grid-template-columns: repeat(2, 8px); gap: 4px; }
-.logo-mark i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: block; }
-.logo-mark i:nth-child(2) { border-radius: 50% 0; }
+.logo-mark { display: block; }
 .nav-tag { font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; background: #fff; }
 
 .wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px 80px; }
@@ -65,7 +63,7 @@ h1 em { font-style: normal; color: var(--accent); }
 .btn { border-radius: 12px; padding: 13px 20px; font-weight: 600; font-size: 15px; border: 1px solid var(--line); background: #fff; color: var(--ink); transition: .15s; }
 .btn:hover:not(:disabled) { border-color: var(--ink); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-.btn.primary:hover:not(:disabled) { background: #b91c1c; border-color: #b91c1c; }
+.btn.primary:hover:not(:disabled) { background: #245f3d; border-color: #245f3d; }
 .btn:disabled { opacity: .5; cursor: default; }
 .btn.block { width: 100%; margin-top: 14px; }
 .hint { font-size: 13px; color: var(--muted); margin: 14px 0 0; }
@@ -74,7 +72,7 @@ h1 em { font-style: normal; color: var(--accent); }
 .alert b { display: block; margin-bottom: 4px; font-size: 15px; }
 .alert ul { margin: 6px 0 0; padding-left: 18px; }
 .alert li { margin: 3px 0; }
-.alert.err { background: var(--accent-soft); color: #7f1d1d; border: 1px solid #f6caca; }
+.alert.err { background: #fdecec; color: #7f1d1d; border: 1px solid #f6caca; }
 .alert.ok { background: var(--green-soft); color: #14532d; border: 1px solid #cfe8d7; }
 .alert.warn { background: var(--amber-soft); color: #713f12; border: 1px solid #f1dfa8; }
 .alert.info { background: var(--blue-soft); color: #1e3a8a; border: 1px solid #d3defa; }
@@ -92,7 +90,7 @@ h1 em { font-style: normal; color: var(--accent); }
 .stat .l { font-size: 13px; color: var(--muted); margin-top: 6px; }
 .stat.CONFIRMED .n { color: var(--green); }
 .stat.ESCALATED .n { color: var(--amber); }
-.stat.DECLINED .n { color: var(--accent); }
+.stat.DECLINED .n { color: #b91c1c; }
 
 .head-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 .progress { height: 6px; background: var(--grey-soft); border-radius: 99px; overflow: hidden; margin: 18px 0 6px; }
@@ -110,7 +108,7 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 td .m { color: var(--muted); font-size: 13px; }
 .badge { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
 .b-CONFIRMED { background: var(--green-soft); color: var(--green); }
-.b-DECLINED { background: var(--accent-soft); color: var(--accent); }
+.b-DECLINED { background: #fdecec; color: #b91c1c; }
 .b-NO_RESPONSE { background: var(--grey-soft); color: var(--muted); }
 .b-ESCALATED { background: var(--amber-soft); color: var(--amber); }
 .b-open { background: var(--blue-soft); color: var(--blue); }
@@ -123,7 +121,7 @@ td .m { color: var(--muted); font-size: 13px; }
 .dir.out { background: var(--grey-soft); color: var(--muted); }
 .dir.in { background: var(--green-soft); color: var(--green); }
 .dir.esc { background: var(--amber-soft); color: var(--amber); }
-.dir.fail { background: var(--accent-soft); color: var(--accent); }
+.dir.fail { background: #fdecec; color: #b91c1c; }
 
 .log { font-size: 13.5px; max-height: 340px; overflow: auto; }
 .log div { padding: 8px 0; border-bottom: 1px solid var(--grey-soft); display: flex; gap: 10px; }

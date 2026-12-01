@@ -126,7 +126,9 @@ export default function Home() {
       <nav className="nav">
         <div className="nav-in">
           <div className="logo">
-            <span className="logo-mark"><i /><i /><i /><i /></span>
+            <svg className="logo-mark" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 4C11 4 5 9 5 16c0 1.4.3 2.7.8 3.8C8 14 12 10.5 16 9c-3.4 2.2-6.4 5.6-8.3 10.5 1.2.6 2.6.9 4 .9C18 20.4 20 13 20 4z" fill="var(--accent)" />
+            </svg>
             glowleaf
           </div>
           <span className="nav-tag">Creator collaborations</span>
