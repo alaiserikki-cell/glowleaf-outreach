@@ -28,9 +28,6 @@ export interface SendResult {
 
 export async function sendMail(opts: { to: string; subject: string; text: string; inReplyTo?: string | null }): Promise<SendResult> {
   if (!mailLive()) return { delivery: "simulated" };
-  // Reserved test domains (RFC 2606) can never receive mail: log, don't spend send quota.
-  if (/@([a-z0-9-]+\.)*(example\.(com|org|net)|[a-z0-9-]+\.(test|example|invalid|localhost))$/i.test(opts.to.trim()))
-    return { delivery: "simulated" };
   if (useAgentMail()) {
     try {
       return { delivery: "sent", messageId: await amSend(opts.to, opts.subject, opts.text) };

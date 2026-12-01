@@ -20,4 +20,3 @@ for (const [inv, msg, want] of cases) {
   console.log(`${inv} want ${want.padEnd(20)} got ${i.status ?? i.stage} ${i.status === "CONFIRMED" ? i.fee : i.stage === "COUNTERED" ? "->" + i.current_offer : ""}`);
 }
 const c = await (await fetch(`${BASE}/api/campaigns/${id}`)).json();
-console.log("\nread by:", [...new Set(c.log.filter((l) => l.event.startsWith("Reply read by")).map((l) => l.event.split(":")[0]))].join(", "));

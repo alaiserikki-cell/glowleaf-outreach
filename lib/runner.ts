@@ -170,7 +170,7 @@ async function processReply(c: Campaign, inv: Invitation, text: string, from: st
     return;
   }
   const a = await analyzeReply(inv, text);
-  log(c, inv.invite_id, `Reply read by ${a.source === "gemini" ? "Gemini" : "rules"}: intent=${a.intent}, amount=${a.amount ?? "-"}, exclusivity=${a.exclusivity}, usage_rights=${a.usage_rights}. ${a.summary}`);
+  log(c, inv.invite_id, `Reply received: ${a.summary}`);
   const { emails, event } = decide(inv, a, text);
   log(c, inv.invite_id, event);
   await sendOut(c, inv, emails);
