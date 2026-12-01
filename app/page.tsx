@@ -98,7 +98,7 @@ export default function Home() {
       clearInterval(t);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [list, sel, loadList, loadDetail]);
+  }, [loadList, loadDetail]);
 
   async function doUpload() {
     if (!file) return;
