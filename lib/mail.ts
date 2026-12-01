@@ -77,10 +77,14 @@ export function stripQuoted(text: string) {
  * Read unread replies from the Gmail inbox that come from the given creator addresses.
  * Only matching messages are fetched and marked as read; other mail is left untouched.
  */
-export async function fetchReplies(fromAddresses: string[], since: Date): Promise<InboundMail[]> {
+export async function fetchReplies(
+  fromAddresses: string[],
+  since: Date,
+  alreadyDone: (ids: string[]) => Promise<Set<string>> = async () => new Set(),
+): Promise<InboundMail[]> {
   if (!mailLive() || !fromAddresses.length) return [];
   if (useAgentMail()) {
-    const got = await amFetch(new Set(fromAddresses.map((a) => a.toLowerCase())), since);
+    const got = await amFetch(new Set(fromAddresses.map((a) => a.toLowerCase())), since, alreadyDone);
     return got.map((m) => ({ ...m, text: stripQuoted(m.text) })).sort((a, b) => a.date.getTime() - b.date.getTime());
   }
   const { ImapFlow } = await import("imapflow");

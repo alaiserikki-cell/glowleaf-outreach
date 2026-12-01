@@ -13,6 +13,7 @@ interface Store {
   get(id: string): Promise<Campaign | null>;
   save(c: Campaign): Promise<void>;
   markProcessed(messageId: string): Promise<boolean>; // true if newly marked
+  processedAmong(ids: string[]): Promise<Set<string>>;
   lock(name: string, seconds: number): Promise<boolean>;
   unlock(name: string): Promise<void>;
 }
@@ -51,6 +52,13 @@ const pgStore: Store = {
     await ready;
     await sql`insert into gl_campaigns (id, created_at, data) values (${c.id}, ${c.created_at}, ${JSON.stringify(c)}::jsonb)
               on conflict (id) do update set data = excluded.data`;
+  },
+  async processedAmong(ids) {
+    if (!ids.length) return new Set<string>();
+    const { sql, ready } = pg();
+    await ready;
+    const rows = (await sql`select message_id from gl_processed where message_id = any(${ids})`) as { message_id: string }[];
+    return new Set(rows.map((r) => r.message_id));
   },
   async markProcessed(id) {
     const { sql, ready } = pg();
@@ -100,6 +108,10 @@ const fileStore: Store = {
     const d = read();
     d.campaigns[c.id] = c;
     write(d);
+  },
+  async processedAmong(ids) {
+    const d = read();
+    return new Set(ids.filter((i) => d.processed[i]));
   },
   async markProcessed(id) {
     const d = read();

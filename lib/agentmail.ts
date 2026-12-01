@@ -54,14 +54,23 @@ export async function amSend(to: string, subject: string, text: string) {
 const addr = (from: string) => (from.match(/<([^>]+)>/)?.[1] || from).trim().toLowerCase();
 
 /** Unread messages from the wanted senders since `since`; marks the matched ones read. */
-export async function amFetch(wanted: Set<string>, since: Date) {
+export async function amFetch(
+  wanted: Set<string>,
+  since: Date,
+  alreadyDone: (ids: string[]) => Promise<Set<string>> = async () => new Set(),
+  max = 15,
+) {
   const ib = await ensureInbox();
   const after = new Date(since.getTime() - 86400000).toISOString();
   const list = await am(`/inboxes/${encodeURIComponent(ib.id)}/messages?limit=100&labels=unread&after=${encodeURIComponent(after)}`);
   const out: { messageId: string; from: string; subject: string; text: string; date: Date }[] = [];
-  for (const m of (list.messages || []) as { message_id: string; from: string; timestamp: string }[]) {
+  // Skip messages already handled BEFORE downloading them (inbox may not allow marking as read).
+  const candidates = ((list.messages || []) as { message_id: string; from: string; timestamp: string }[])
+    .filter((m) => wanted.has(addr(m.from || "")))
+    .reverse(); // oldest first
+  const done = await alreadyDone(candidates.map((m) => m.message_id));
+  for (const m of candidates.filter((x) => !done.has(x.message_id)).slice(0, max)) {
     const from = addr(m.from || "");
-    if (!wanted.has(from)) continue;
     const full = await am(`/inboxes/${encodeURIComponent(ib.id)}/messages/${encodeURIComponent(m.message_id)}`);
     out.push({
       messageId: m.message_id,

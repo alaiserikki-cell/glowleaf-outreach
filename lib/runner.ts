@@ -219,8 +219,10 @@ export async function tick(opts: { force?: boolean; campaignId?: string } = {}) 
       const open = active.flatMap((c) => c.invitations.filter((i) => i.stage !== "DONE").map((i) => ({ c, i })));
       const since = new Date(Math.min(...active.map((c) => Date.parse(c.created_at))));
       try {
-        const mails = await fetchReplies([...new Set(open.map((o) => o.i.creator.email))], since);
+        const started = Date.now();
+        const mails = await fetchReplies([...new Set(open.map((o) => o.i.creator.email))], since, (ids) => store.processedAmong(ids));
         for (const m of mails) {
+          if (Date.now() - started > 35000) break; // leave the rest for the next check
           if (!(await store.markProcessed(m.messageId))) continue;
           const idInSubject = m.subject.match(/\[?(INV-[A-Z0-9-]+?)\]?(?=[\s\]:]|$)/i)?.[1]?.toUpperCase();
           const mine = open.filter((o) => o.i.creator.email === m.from);
