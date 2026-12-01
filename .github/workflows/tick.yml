@@ -1,0 +1,13 @@
+# Free scheduler: every 5 minutes, ask the live app to check the inbox and run reminder / no-response timers.
+# Set repository variable APP_URL (Settings > Secrets and variables > Actions > Variables), e.g. https://glowleaf-outreach.vercel.app
+name: outreach-tick
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    if: ${{ vars.APP_URL != '' }}
+    steps:
+      - run: curl -fsS -X POST "${{ vars.APP_URL }}/api/tick" --max-time 70 || true

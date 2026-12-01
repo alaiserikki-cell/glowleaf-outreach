@@ -1,0 +1,264 @@
+import { analyzeReply } from "./classify";
+import { config } from "./config";
+import { decide, summaryLines, timerStep } from "./engine";
+import { fetchReplies, fromAddress, sendMail } from "./mail";
+import { store, withLock } from "./store";
+import type { Campaign, EmailKind, Invitation, OutEmail } from "./types";
+import { T } from "./templates";
+import { parseRoster } from "./validate";
+
+const nowIso = () => new Date().toISOString();
+const rid = () => Math.random().toString(36).slice(2, 8);
+
+function log(c: Campaign, invite_id: string | null, event: string) {
+  c.log.push({ at: nowIso(), invite_id, event });
+}
+
+async function deliver(
+  c: Campaign,
+  to: string,
+  kind: EmailKind,
+  subject: string,
+  body: string,
+  invite_id: string | null,
+  inReplyTo?: string | null,
+) {
+  const r = await sendMail({ to, subject, text: body, inReplyTo });
+  c.emails.push({
+    id: rid(),
+    at: nowIso(),
+    direction: "out",
+    kind,
+    invite_id,
+    from: fromAddress(),
+    to,
+    subject,
+    body,
+    delivery: r.delivery,
+    error: r.error,
+  });
+  if (r.delivery === "failed") log(c, invite_id, `Email to ${to} failed: ${r.error}`);
+  // Remember our own outgoing message so it is never read back as a creator reply.
+  if (r.messageId) await store.markProcessed(r.messageId).catch(() => {});
+  return r;
+}
+
+async function sendOut(c: Campaign, inv: Invitation, emails: OutEmail[]) {
+  for (const e of emails) {
+    if (e.to === "creator") {
+      if (inv.opted_out) continue; // hard guarantee: never email an opted-out creator
+      const r = await deliver(c, inv.creator.email, e.kind, e.subject, e.body, inv.invite_id, inv.thread_ref);
+      inv.last_out_at = nowIso();
+      if (!inv.thread_ref && r.messageId) inv.thread_ref = r.messageId;
+    } else {
+      await deliver(c, inv.manager_email, e.kind, e.subject, e.body, inv.invite_id);
+    }
+  }
+}
+
+// ------------------------------------------------------------------ upload
+
+export interface UploadResult {
+  ok: boolean;
+  campaign_id?: string;
+  errors: string[];
+  warnings: string[];
+  invitations?: number;
+  invites_sent?: number;
+  manager_notified?: string[];
+  message: string;
+}
+
+export async function createCampaign(buf: Buffer, fileName: string): Promise<UploadResult> {
+  const parsed = parseRoster(buf);
+
+  if (!parsed.ok) {
+    // Nothing goes to creators. Tell the manager clearly what is wrong.
+    const body = `Your creator roster "${fileName}" was NOT processed and no emails were sent to any creator.
+
+Please fix the following and upload it again:
+${parsed.errors.map((e) => `- ${e}`).join("\n")}${parsed.warnings.length ? `\n\nAlso worth checking:\n${parsed.warnings.map((w) => `- ${w}`).join("\n")}` : ""}`;
+    const notified: string[] = [];
+    for (const m of parsed.manager_emails) {
+      const r = await sendMail({ to: m, subject: "Creator outreach: roster rejected, nothing sent to creators", text: body });
+      if (r.delivery !== "failed") notified.push(m);
+    }
+    return {
+      ok: false,
+      errors: parsed.errors,
+      warnings: parsed.warnings,
+      manager_notified: notified,
+      message: "Roster rejected. Nothing was sent to creators.",
+    };
+  }
+
+  const byId = new Map(parsed.creators.map((c) => [c.creator_id.toUpperCase(), c]));
+  const c: Campaign = {
+    id: `CMP-${Date.now().toString(36).toUpperCase()}-${rid().toUpperCase()}`,
+    created_at: nowIso(),
+    file_name: fileName,
+    invitations: parsed.invitations.map((p) => {
+      const creator = byId.get(p.creator_id)!;
+      return {
+        invite_id: p.invite_id,
+        creator,
+        campaign: p.campaign,
+        deliverables: p.deliverables,
+        post_deadline: p.post_deadline,
+        manager_email: p.manager_email,
+        stage: "INVITED",
+        status: null,
+        fee: null,
+        current_offer: creator.standard_fee,
+        countered: false,
+        clarification_asked: false,
+        reminded: false,
+        opted_out: false,
+        last_out_at: null,
+        escalation_reason: null,
+        reason: null,
+        thread_ref: null,
+      } satisfies Invitation;
+    }),
+    emails: [],
+    log: [],
+    summary_sent_at: null,
+    summary_text: null,
+  };
+  log(c, null, `Roster "${fileName}" accepted: ${c.invitations.length} invitation(s).`);
+  parsed.warnings.forEach((w) => log(c, null, `Warning: ${w}`));
+
+  let sent = 0;
+  await withLock(async () => {
+    await store.save(c);
+    for (const inv of c.invitations) {
+      await sendOut(c, inv, [{ to: "creator", kind: "invite", ...T.invite(inv) }]);
+      log(c, inv.invite_id, `Invite sent to ${inv.creator.email} at standard fee ${inv.current_offer}.`);
+      sent++;
+    }
+    await store.save(c);
+  });
+
+  return {
+    ok: true,
+    campaign_id: c.id,
+    errors: [],
+    warnings: parsed.warnings,
+    invitations: c.invitations.length,
+    invites_sent: sent,
+    message: `Campaign started. ${sent} invitation email(s) sent.`,
+  };
+}
+
+// ------------------------------------------------------------------ replies
+
+async function processReply(c: Campaign, inv: Invitation, text: string, from: string, subject: string) {
+  c.emails.push({
+    id: rid(),
+    at: nowIso(),
+    direction: "in",
+    kind: "inbound",
+    invite_id: inv.invite_id,
+    from,
+    to: fromAddress(),
+    subject,
+    body: text,
+    delivery: "received",
+  });
+  if (inv.stage === "DONE") {
+    log(c, inv.invite_id, `Reply received after invitation closed (${inv.status}); not acted on.`);
+    return;
+  }
+  const a = await analyzeReply(inv, text);
+  log(c, inv.invite_id, `Reply read by ${a.source === "gemini" ? "Gemini" : "rules"}: intent=${a.intent}, amount=${a.amount ?? "-"}, exclusivity=${a.exclusivity}, usage_rights=${a.usage_rights}. ${a.summary}`);
+  const { emails, event } = decide(inv, a, text);
+  log(c, inv.invite_id, event);
+  await sendOut(c, inv, emails);
+}
+
+async function maybeSummarise(c: Campaign) {
+  if (c.summary_sent_at || c.invitations.some((i) => i.stage !== "DONE")) return;
+  const managers = [...new Set(c.invitations.map((i) => i.manager_email))];
+  for (const m of managers) {
+    const lines = summaryLines(c.invitations.filter((i) => i.manager_email === m));
+    await deliver(c, m, "summary", "Creator outreach summary", lines, null);
+  }
+  c.summary_text = summaryLines(c.invitations);
+  c.summary_sent_at = nowIso();
+  log(c, null, `All invitations dealt with. Summary sent to ${managers.join(", ")}.`);
+}
+
+/** Simulated/inbound reply via the app or API (same path as a real email reply). */
+export async function submitReply(campaignId: string, inviteId: string, text: string) {
+  return withLock(async () => {
+    const c = await store.get(campaignId);
+    if (!c) return { ok: false as const, status: 404, error: `Campaign ${campaignId} not found.` };
+    const inv = c.invitations.find((i) => i.invite_id.toUpperCase() === String(inviteId).trim().toUpperCase());
+    if (!inv) return { ok: false as const, status: 404, error: `Invitation ${inviteId} is not in campaign ${campaignId}.` };
+    if (typeof text !== "string" || !text.trim()) return { ok: false as const, status: 400, error: "Reply message is empty." };
+    await processReply(c, inv, text.slice(0, 5000), inv.creator.email, `Re: [${inv.invite_id}] (entered in app)`);
+    await maybeSummarise(c);
+    await store.save(c);
+    return { ok: true as const, invitation: inv, summary: c.summary_text };
+  });
+}
+
+// ------------------------------------------------------------------ tick
+
+/** Poll the inbox, run reminder/no-response timers, send summaries. Safe to call often. */
+export async function tick(opts: { force?: boolean; campaignId?: string } = {}) {
+  return withLock(async () => {
+    const all = await store.list();
+    const active = all.filter((c) => !c.summary_sent_at && (!opts.campaignId || c.id === opts.campaignId));
+    const report = { campaigns: active.length, replies: 0, reminders: 0, closed: 0, summaries: 0, errors: [] as string[] };
+    if (!active.length) return report;
+    const dirty = new Set<Campaign>();
+
+    // 1. Inbound email
+    if (!opts.force) {
+      const open = active.flatMap((c) => c.invitations.filter((i) => i.stage !== "DONE").map((i) => ({ c, i })));
+      const since = new Date(Math.min(...active.map((c) => Date.parse(c.created_at))));
+      try {
+        const mails = await fetchReplies([...new Set(open.map((o) => o.i.creator.email))], since);
+        for (const m of mails) {
+          if (!(await store.markProcessed(m.messageId))) continue;
+          const idInSubject = m.subject.match(/\[?(INV-[A-Z0-9-]+?)\]?(?=[\s\]:]|$)/i)?.[1]?.toUpperCase();
+          const mine = open.filter((o) => o.i.creator.email === m.from);
+          const hit = (idInSubject && mine.find((o) => o.i.invite_id === idInSubject)) || mine[0];
+          if (!hit) continue;
+          await processReply(hit.c, hit.i, m.text, m.from, m.subject);
+          dirty.add(hit.c);
+          report.replies++;
+        }
+      } catch (e) {
+        report.errors.push(`Inbox check failed: ${(e as Error).message}`);
+      }
+    }
+
+    // 2. Timers
+    const now = new Date();
+    for (const c of active) {
+      for (const inv of c.invitations) {
+        const step = timerStep(inv, now, config.reminderMinutes, config.finalMinutes, !!opts.force);
+        if (!step) continue;
+        log(c, inv.invite_id, step.event + (opts.force ? " (timers fast-forwarded)" : ""));
+        await sendOut(c, inv, step.emails);
+        if (step.emails.length) report.reminders++;
+        else report.closed++;
+        dirty.add(c);
+      }
+    }
+
+    // 3. Summaries
+    for (const c of active) {
+      const before = c.summary_sent_at;
+      await maybeSummarise(c);
+      if (!before && c.summary_sent_at) {
+        report.summaries++;
+        dirty.add(c);
+      }
+    }
+    for (const c of dirty) await store.save(c);
+    return report;
+  });
+}
