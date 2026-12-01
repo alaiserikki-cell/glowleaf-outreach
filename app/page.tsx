@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Campaign, FinalStatus } from "@/lib/types";
 
-type ListItem = { id: string; created_at: string; file_name: string; invitations: number; done: number; summary_sent_at: string | null };
+type ListItem = { id: string; created_at: string; file_name: string; invitations: number; done: number; summary_sent_at: string | null; counts?: Record<string, number> };
 type UploadRes = {
   ok: boolean;
   campaign_id?: string;
@@ -57,7 +57,10 @@ export default function Home() {
   useEffect(() => {
     if (!sel) return;
     loadDetail(sel);
-    const t = setInterval(() => loadDetail(sel), 15000);
+    const t = setInterval(() => {
+      loadDetail(sel);
+      loadList();
+    }, 15000);
     return () => clearInterval(t);
   }, [sel, loadDetail]);
 
@@ -136,7 +139,10 @@ export default function Home() {
     }
   }
 
-  const counts = (s: FinalStatus) => detail?.invitations.filter((i) => i.status === s).length ?? 0;
+  // Headline numbers add up every campaign, so nobody is missed across uploads.
+  const total_ = (s: FinalStatus) => list.reduce((n, c) => n + (c.counts?.[s] ?? 0), 0);
+  const allCreators = list.reduce((n, c) => n + c.invitations, 0);
+  const allOpen = list.reduce((n, c) => n + c.invitations - c.done, 0);
   const open = detail?.invitations.filter((i) => i.stage !== "DONE").length ?? 0;
   const total = detail?.invitations.length ?? 0;
   const activeCampaigns = list.filter((c) => !c.summary_sent_at);
@@ -274,15 +280,18 @@ export default function Home() {
               </>
             )}
 
+            <p className="label" style={{ margin: "4px 0 10px" }}>
+              {list.length > 1 ? `Across all ${list.length} campaigns · ${allCreators} creators` : `This campaign · ${allCreators} creator${allCreators === 1 ? "" : "s"}`}
+            </p>
             <div className="stats">
               {STATUSES.map((s) => (
                 <div key={s} className={`stat ${s}`}>
-                  <div className="n">{counts(s)}</div>
+                  <div className="n">{total_(s)}</div>
                   <div className="l">{statusLabel[s]}</div>
                 </div>
               ))}
               <div className="stat">
-                <div className="n">{open}</div>
+                <div className="n">{allOpen}</div>
                 <div className="l">In progress</div>
               </div>
             </div>

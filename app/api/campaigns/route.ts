@@ -58,6 +58,7 @@ export async function GET() {
         file_name: c.file_name,
         invitations: c.invitations.length,
         done: c.invitations.filter((i) => i.stage === "DONE").length,
+        counts: Object.fromEntries(["CONFIRMED", "ESCALATED", "DECLINED", "NO_RESPONSE"].map((s) => [s, c.invitations.filter((i) => i.status === s).length])),
         summary_sent_at: c.summary_sent_at,
       })),
     });
