@@ -16,7 +16,11 @@ type Detail = Campaign & { complete: boolean; summary: string };
 
 const inr = (n: number | null | undefined) => (n == null ? "-" : `₹${Math.round(n).toLocaleString("en-IN")}`);
 const time = (s: string) => new Date(s).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
-const stageLabel: Record<string, string> = { INVITED: "Awaiting reply", COUNTERED: "Best offer sent", CLARIFYING: "Asked to clarify", DONE: "Done" };
+const mins = (a: string, b: string) => {
+  const m = Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 60000));
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+};
+const stageLabel:Record<string, string> = { INVITED: "Awaiting reply", COUNTERED: "Best offer sent", CLARIFYING: "Asked to clarify", DONE: "Done" };
 const STATUSES: FinalStatus[] = ["CONFIRMED", "ESCALATED", "DECLINED", "NO_RESPONSE"];
 const statusLabel: Record<string, string> = { CONFIRMED: "Confirmed", ESCALATED: "Needs your call", DECLINED: "Declined", NO_RESPONSE: "No response" };
 
@@ -120,6 +124,7 @@ export default function Home() {
   const counts = (s: FinalStatus) => detail?.invitations.filter((i) => i.status === s).length ?? 0;
   const open = detail?.invitations.filter((i) => i.stage !== "DONE").length ?? 0;
   const total = detail?.invitations.length ?? 0;
+  const escalated = detail?.invitations.filter((i) => i.status === "ESCALATED") ?? [];
 
   return (
     <>
@@ -146,6 +151,11 @@ export default function Home() {
               Upload the creator list for a campaign. Every creator is emailed the brief, fees are agreed only within the limits
               you approved, anything outside the brief comes to you, and you hear back once with every creator accounted for.
             </p>
+            <div className="compare">
+              <div><span className="was">~9 days</span><span className="now">1 day</span><small>to lock a campaign</small></div>
+              <div><span className="was">1 in 4</span><span className="now">0</span><small>deals above the approved rate</small></div>
+              <div><span className="was">Every fee</span><span className="now">Only exceptions</span><small>reach the brand manager</small></div>
+            </div>
             <div className="rules">
               <span className="on">Standard fee offered first</span>
               <span>Never above approved max</span>
@@ -263,7 +273,24 @@ export default function Home() {
                 )}
               </div>
               <div className="progress"><div style={{ width: `${((total - open) / Math.max(1, total)) * 100}%` }} /></div>
-              <div className="meta">{total - open} of {total} creators accounted for</div>
+              <div className="meta">
+                {total - open} of {total} creators accounted for ·{" "}
+                {detail.summary_sent_at
+                  ? `all settled in ${mins(detail.created_at, detail.summary_sent_at)} (target: within 2 hours)`
+                  : `${mins(detail.created_at, new Date().toISOString())} since upload (target: within 2 hours)`}
+              </div>
+
+              {escalated.length > 0 && (
+                <div className="decide">
+                  <p className="label" style={{ marginTop: 0 }}>Waiting on your decision</p>
+                  {escalated.map((i) => (
+                    <div key={i.invite_id} className="decide-row">
+                      <span className="badge b-ESCALATED">ESCALATION [{i.invite_id}]</span>
+                      <span><b>{i.creator.name}</b> asked about {i.escalation_reason}. Nothing was agreed or refused; it&apos;s your call. Details are in the escalation email to {i.manager_email}.</span>
+                    </div>
+                  ))}
+                </div>
+              )}
               {note && <div className="alert info">{note}</div>}
 
               <p className="label">Creator outreach summary {detail.summary_sent_at ? `· emailed ${time(detail.summary_sent_at)}` : "· emailed once every creator is accounted for"}</p>
