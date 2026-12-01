@@ -9,7 +9,7 @@ const fd = new FormData();
 fd.append("file", new Blob([XLSX.write(wb, { type: "buffer", bookType: "xlsx" })]), "negotiation_test.xlsx");
 const up = await (await fetch(BASE + "/api/campaigns", { method: "POST", body: fd })).json();
 console.log(up.message);
-const send = (text) => fetch(`https://api.agentmail.to/v0/inboxes/${IN}/messages/send`, { method: "POST", headers: { authorization: `Bearer ${K}`, "content-type": "application/json" }, body: JSON.stringify({ to: IN, subject: "Re: [INV-001] Glowleaf collaboration invite: Glow Serum Launch", text }) });
+const send = (text) => fetch(`https://api.agentmail.to/v0/inboxes/${IN}/messages/send`, { method: "POST", headers: { authorization: `Bearer ${K}`, "content-type": "application/json" }, body: JSON.stringify({ to: IN, subject: "Re: [INV-001] Glowleaf collaboration: Glow Serum Launch", text }) });
 const state = async () => (await (await fetch(`${BASE}/api/campaigns/${up.campaign_id}`)).json()).invitations[0];
 async function waitFor(pred, label) {
   const t = Date.now();
