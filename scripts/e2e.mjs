@@ -32,7 +32,7 @@ ok(empty.status === 400, "empty POST rejected");
 
 // ---- valid file, posted to site root
 const { status, j } = await upload("01_valid_8_creators.xlsx", "/");
-ok(status === 200 && j.ok && j.invites_sent === 8, `valid upload via POST / -> ${j.message}`);
+ok(status === 200 && j.ok && j.invites_sent + (j.invites_failed || 0) === 8, `valid upload via POST / -> ${j.message}`);
 const id = j.campaign_id;
 let c = await get(id);
 ok(c.emails.filter((e) => e.kind === "invite").every((e) => /^\[INV-\d+\]/.test(e.subject)), "invite subjects start with [INV-xxx]");

@@ -67,6 +67,7 @@ export interface UploadResult {
   warnings: string[];
   invitations?: number;
   invites_sent?: number;
+  invites_failed?: number;
   manager_notified?: string[];
   message: string;
 }
@@ -131,6 +132,7 @@ ${parsed.errors.map((e) => `- ${e}`).join("\n")}${parsed.warnings.length ? `\n\n
   parsed.warnings.forEach((w) => log(c, null, `Warning: ${w}`));
 
   let sent = 0;
+  let failed = 0;
   await withLock(async () => {
     await store.save(c);
     for (const inv of c.invitations) {
@@ -138,7 +140,8 @@ ${parsed.errors.map((e) => `- ${e}`).join("\n")}${parsed.warnings.length ? `\n\n
       const last = c.emails[c.emails.length - 1];
       if (last?.delivery === "failed") log(c, inv.invite_id, `Invite to ${inv.creator.email} could NOT be delivered; see the email log.`);
       else log(c, inv.invite_id, `Invite sent to ${inv.creator.email} at standard fee ${inv.current_offer}.`);
-      sent++;
+      if (last?.delivery === "failed") failed++;
+      else sent++;
     }
     await store.save(c);
   });
@@ -150,7 +153,10 @@ ${parsed.errors.map((e) => `- ${e}`).join("\n")}${parsed.warnings.length ? `\n\n
     warnings: parsed.warnings,
     invitations: c.invitations.length,
     invites_sent: sent,
-    message: `Campaign started. ${sent} invitation email(s) sent.`,
+    invites_failed: failed,
+    message: failed
+      ? `Campaign started, but ${failed} of ${sent + failed} invitation email(s) could not be delivered (email sending limit reached or address rejected). See the email log.`
+      : `Campaign started. ${sent} invitation email(s) sent.`,
   };
 }
 
