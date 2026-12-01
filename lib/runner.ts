@@ -223,12 +223,17 @@ export async function tick(opts: { force?: boolean; campaignId?: string } = {}) 
         const mails = await fetchReplies([...new Set(open.map((o) => o.i.creator.email))], since, (ids) => store.processedAmong(ids));
         for (const m of mails) {
           if (Date.now() - started > 35000) break; // leave the rest for the next check
-          if (!(await store.markProcessed(m.messageId))) continue;
           const idInSubject = m.subject.match(/\[?(INV-[A-Z0-9-]+?)\]?(?=[\s\]:]|$)/i)?.[1]?.toUpperCase();
           const mine = open.filter((o) => o.i.creator.email === m.from);
           const hit = (idInSubject && mine.find((o) => o.i.invite_id === idInSubject)) || mine[0];
-          if (!hit) continue;
+          if (!hit) {
+            await store.markProcessed(m.messageId);
+            continue;
+          }
           await processReply(hit.c, hit.i, m.text, m.from, m.subject);
+          // Save first, then mark handled: if this run is cut off, the reply is retried, never lost.
+          await store.save(hit.c);
+          await store.markProcessed(m.messageId);
           dirty.add(hit.c);
           report.replies++;
         }
